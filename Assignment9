@@ -1,0 +1,499 @@
+// Assignment 9 - Additional Q1: Graph Traversal Count
+// Count the number of connected components in an undirected graph.
+// Input format: V E followed by E lines of "u v".
+// Example: V=5, E=3, edges [0,1],[1,2],[3,4]  ->  2
+#include <iostream>
+#include <vector>
+using namespace std;
+
+void dfs(const vector<vector<int>> &adj, int u, vector<bool> &visited) {
+    visited[u] = true;
+    for (int v : adj[u])
+        if (!visited[v]) dfs(adj, v, visited);
+}
+
+int main() {
+    int V, E;
+    cout << "Enter V and E: ";
+    cin >> V >> E;
+
+    vector<vector<int>> adj(V);
+    cout << "Enter " << E << " edges (u v):\n";
+    for (int i = 0; i < E; i++) {
+        int u, v;
+        cin >> u >> v;
+        adj[u].push_back(v);
+        adj[v].push_back(u);
+    }
+
+    // every time we start a new DFS from an unvisited vertex, we found a new component
+    vector<bool> visited(V, false);
+    int components = 0;
+    for (int i = 0; i < V; i++) {
+        if (!visited[i]) {
+            components++;
+            dfs(adj, i, visited);
+        }
+    }
+
+    cout << "Number of connected components = " << components << "\n";
+    return 0;
+}
+
+// Assignment 9 - Additional Q2: Shortest Path in a weighted Grid (Dijkstra)
+// Each cell is a node; moving to an adjacent (up/down/left/right) cell costs the value of
+// that cell. The cost of the starting cell (0,0) is also counted.
+// Input: m n, then the m x n grid.
+// Example: grid = [[1,2,3],[4,5,6],[7,8,9]]  ->  21   (path 1 -> 2 -> 3 -> 6 -> 9)
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <climits>
+using namespace std;
+
+int minCostPath(const vector<vector<int>> &grid) {
+    int m = grid.size(), n = grid[0].size();
+    vector<vector<int>> dist(m, vector<int>(n, INT_MAX));
+
+    // (cost so far, row, col)
+    priority_queue<tuple<int, int, int>, vector<tuple<int, int, int>>, greater<tuple<int, int, int>>> pq;
+    dist[0][0] = grid[0][0];
+    pq.push({grid[0][0], 0, 0});
+
+    int dr[] = {1, -1, 0, 0};
+    int dc[] = {0, 0, 1, -1};
+
+    while (!pq.empty()) {
+        auto [d, r, c] = pq.top();
+        pq.pop();
+        if (d > dist[r][c]) continue;
+        if (r == m - 1 && c == n - 1) return d;
+
+        for (int k = 0; k < 4; k++) {
+            int nr = r + dr[k], nc = c + dc[k];
+            if (nr < 0 || nc < 0 || nr >= m || nc >= n) continue;
+            int nd = d + grid[nr][nc];
+            if (nd < dist[nr][nc]) {
+                dist[nr][nc] = nd;
+                pq.push({nd, nr, nc});
+            }
+        }
+    }
+    return dist[m - 1][n - 1];
+}
+
+int main() {
+    int m, n;
+    cout << "Enter number of rows and columns: ";
+    cin >> m >> n;
+    vector<vector<int>> grid(m, vector<int>(n));
+    cout << "Enter the grid:\n";
+    for (auto &row : grid)
+        for (int &x : row) cin >> x;
+
+    cout << "Minimum cost = " << minCostPath(grid) << "\n";
+    return 0;
+}
+
+// Assignment 9 - Additional Q3: Network Delay Time
+// Directed weighted graph, times[i] = (u, v, w). A signal is sent from node K.
+// Find the time needed for ALL nodes to receive it, or -1 if some node is unreachable.
+// Nodes are numbered 1..N.
+// Example: N=4, K=2, times = [[2,1,1],[2,3,1],[3,4,1]]  ->  2
+//
+// Idea: Dijkstra from K; the answer is the largest shortest distance.
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <climits>
+#include <algorithm>
+using namespace std;
+
+int networkDelayTime(const vector<vector<int>> &times, int N, int K) {
+    vector<vector<pair<int, int>>> adj(N + 1);
+    for (const auto &t : times) adj[t[0]].push_back({t[1], t[2]});
+
+    vector<int> dist(N + 1, INT_MAX);
+    priority_queue<pair<int, int>, vector<pair<int, int>>, greater<pair<int, int>>> pq;
+    dist[K] = 0;
+    pq.push({0, K});
+
+    while (!pq.empty()) {
+        auto [d, u] = pq.top();
+        pq.pop();
+        if (d > dist[u]) continue;
+        for (auto [v, w] : adj[u]) {
+            if (d + w < dist[v]) {
+                dist[v] = d + w;
+                pq.push({dist[v], v});
+            }
+        }
+    }
+
+    int answer = 0;
+    for (int i = 1; i <= N; i++) {
+        if (dist[i] == INT_MAX) return -1;       // some node never receives the signal
+        answer = max(answer, dist[i]);
+    }
+    return answer;
+}
+
+int main() {
+    int N, K, E;
+    cout << "Enter number of nodes N, starting node K and number of edges: ";
+    cin >> N >> K >> E;
+
+    vector<vector<int>> times(E, vector<int>(3));
+    cout << "Enter " << E << " edges (u v w):\n";
+    for (auto &t : times) cin >> t[0] >> t[1] >> t[2];
+
+    cout << "Time for all nodes to receive the signal = " << networkDelayTime(times, N, K) << "\n";
+    return 0;
+}
+
+// Assignment 9 - Additional Q4: Number of Islands (BFS)
+// A group of '1's connected horizontally or vertically is one island.
+// Input: M N, then the M x N grid of 0/1 values.
+// Example: grid = [[1,1,0],[0,1,0],[1,0,1]]  ->  3
+#include <iostream>
+#include <vector>
+#include <queue>
+using namespace std;
+
+void bfs(vector<vector<int>> &grid, int sr, int sc) {
+    int m = grid.size(), n = grid[0].size();
+    int dr[] = {1, -1, 0, 0};
+    int dc[] = {0, 0, 1, -1};
+
+    queue<pair<int, int>> q;
+    q.push({sr, sc});
+    grid[sr][sc] = 0;                           // mark visited by sinking the land
+
+    while (!q.empty()) {
+        auto [r, c] = q.front();
+        q.pop();
+        for (int k = 0; k < 4; k++) {
+            int nr = r + dr[k], nc = c + dc[k];
+            if (nr >= 0 && nc >= 0 && nr < m && nc < n && grid[nr][nc] == 1) {
+                grid[nr][nc] = 0;
+                q.push({nr, nc});
+            }
+        }
+    }
+}
+
+int countIslands(vector<vector<int>> grid) {
+    int islands = 0;
+    for (size_t i = 0; i < grid.size(); i++) {
+        for (size_t j = 0; j < grid[0].size(); j++) {
+            if (grid[i][j] == 1) {
+                islands++;
+                bfs(grid, i, j);
+            }
+        }
+    }
+    return islands;
+}
+
+int main() {
+    int m, n;
+    cout << "Enter number of rows and columns: ";
+    cin >> m >> n;
+    vector<vector<int>> grid(m, vector<int>(n));
+    cout << "Enter the grid (0/1):\n";
+    for (auto &row : grid)
+        for (int &x : row) cin >> x;
+
+    cout << "Number of islands = " << countIslands(grid) << "\n";
+    return 0;
+}
+
+// Assignment 9 - Q1: Breadth First Search (BFS)
+// Graph is stored as an adjacency list.
+// Input: V E, graph type (0 = undirected, 1 = directed), E lines of "u v", then start vertex.
+// Example: 6 7 / 0 / 0 1, 0 2, 1 3, 1 4, 2 4, 3 5, 4 5 / start 0  ->  0 1 2 3 4 5
+#include <iostream>
+#include <vector>
+#include <queue>
+using namespace std;
+
+void bfs(const vector<vector<int>> &adj, int start) {
+    vector<bool> visited(adj.size(), false);
+    queue<int> q;
+
+    visited[start] = true;
+    q.push(start);
+
+    cout << "BFS traversal: ";
+    while (!q.empty()) {
+        int u = q.front();
+        q.pop();
+        cout << u << " ";
+        for (int v : adj[u]) {
+            if (!visited[v]) {
+                visited[v] = true;
+                q.push(v);
+            }
+        }
+    }
+    cout << "\n";
+}
+
+int main() {
+    int V, E, directed;
+    cout << "Enter number of vertices and edges: ";
+    cin >> V >> E;
+    cout << "Graph type (0 = undirected, 1 = directed): ";
+    cin >> directed;
+
+    vector<vector<int>> adj(V);
+    cout << "Enter " << E << " edges (u v):\n";
+    for (int i = 0; i < E; i++) {
+        int u, v;
+        cin >> u >> v;
+        adj[u].push_back(v);
+        if (!directed) adj[v].push_back(u);
+    }
+
+    int start;
+    cout << "Enter starting vertex: ";
+    cin >> start;
+
+    bfs(adj, start);
+    return 0;
+}
+
+// Assignment 9 - Q2: Depth First Search (DFS)
+// Graph is stored as an adjacency list. Both recursive and iterative (stack) versions are given.
+// Input: V E, graph type (0 = undirected, 1 = directed), E lines of "u v", then start vertex.
+#include <iostream>
+#include <vector>
+#include <stack>
+#include <algorithm>
+using namespace std;
+
+void dfsRecursive(const vector<vector<int>> &adj, int u, vector<bool> &visited) {
+    visited[u] = true;
+    cout << u << " ";
+    for (int v : adj[u])
+        if (!visited[v]) dfsRecursive(adj, v, visited);
+}
+
+void dfsIterative(const vector<vector<int>> &adj, int start) {
+    vector<bool> visited(adj.size(), false);
+    stack<int> st;
+    st.push(start);
+
+    while (!st.empty()) {
+        int u = st.top();
+        st.pop();
+        if (visited[u]) continue;
+        visited[u] = true;
+        cout << u << " ";
+        // push in reverse so that the smallest-index neighbour is visited first
+        for (int i = (int)adj[u].size() - 1; i >= 0; i--)
+            if (!visited[adj[u][i]]) st.push(adj[u][i]);
+    }
+}
+
+int main() {
+    int V, E, directed;
+    cout << "Enter number of vertices and edges: ";
+    cin >> V >> E;
+    cout << "Graph type (0 = undirected, 1 = directed): ";
+    cin >> directed;
+
+    vector<vector<int>> adj(V);
+    cout << "Enter " << E << " edges (u v):\n";
+    for (int i = 0; i < E; i++) {
+        int u, v;
+        cin >> u >> v;
+        adj[u].push_back(v);
+        if (!directed) adj[v].push_back(u);
+    }
+    for (auto &list : adj) sort(list.begin(), list.end());
+
+    int start;
+    cout << "Enter starting vertex: ";
+    cin >> start;
+
+    vector<bool> visited(V, false);
+    cout << "DFS (recursive): ";
+    dfsRecursive(adj, start, visited);
+    cout << "\nDFS (iterative): ";
+    dfsIterative(adj, start);
+    cout << "\n";
+    return 0;
+}
+
+// Assignment 9 - Q3: Minimum Spanning Tree using Kruskal's and Prim's algorithms
+// Input: V E, then E lines of "u v w" (undirected weighted edges)
+// Example: 4 5 / 0 1 10 / 0 2 6 / 0 3 5 / 1 3 15 / 2 3 4  -> MST weight = 19
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <algorithm>
+#include <climits>
+using namespace std;
+
+struct Edge {
+    int u, v, w;
+};
+
+/* ---------------- Kruskal (sort edges + Disjoint Set Union) ---------------- */
+struct DSU {
+    vector<int> parent, rnk;
+    DSU(int n) : parent(n), rnk(n, 0) {
+        for (int i = 0; i < n; i++) parent[i] = i;
+    }
+    int find(int x) { return parent[x] == x ? x : parent[x] = find(parent[x]); }
+    bool unite(int a, int b) {
+        a = find(a); b = find(b);
+        if (a == b) return false;           // would form a cycle
+        if (rnk[a] < rnk[b]) swap(a, b);
+        parent[b] = a;
+        if (rnk[a] == rnk[b]) rnk[a]++;
+        return true;
+    }
+};
+
+void kruskal(int V, vector<Edge> edges) {
+    sort(edges.begin(), edges.end(), [](const Edge &a, const Edge &b) { return a.w < b.w; });
+
+    DSU dsu(V);
+    vector<Edge> mst;
+    int total = 0;
+    for (const Edge &e : edges) {
+        if (dsu.unite(e.u, e.v)) {
+            mst.push_back(e);
+            total += e.w;
+        }
+    }
+
+    cout << "\n--- Kruskal's MST ---\n";
+    for (const Edge &e : mst) cout << e.u << " - " << e.v << "  (weight " << e.w << ")\n";
+    if ((int)mst.size() != V - 1) cout << "Graph is not connected: this is a minimum spanning forest\n";
+    cout << "Total weight = " << total << "\n";
+}
+
+/* ---------------- Prim (priority queue) ---------------- */
+void prim(int V, const vector<vector<pair<int, int>>> &adj) {
+    vector<int> key(V, INT_MAX), parent(V, -1);
+    vector<bool> inMST(V, false);
+    priority_queue<pair<int, int>, vector<pair<int, int>>, greater<pair<int, int>>> pq;  // (key, vertex)
+
+    key[0] = 0;
+    pq.push({0, 0});
+    int total = 0, count = 0;
+
+    while (!pq.empty()) {
+        int u = pq.top().second;
+        pq.pop();
+        if (inMST[u]) continue;
+        inMST[u] = true;
+        total += key[u];
+        count++;
+
+        for (auto [v, w] : adj[u]) {
+            if (!inMST[v] && w < key[v]) {
+                key[v] = w;
+                parent[v] = u;
+                pq.push({w, v});
+            }
+        }
+    }
+
+    cout << "\n--- Prim's MST (starting from vertex 0) ---\n";
+    for (int v = 1; v < V; v++)
+        if (parent[v] != -1) cout << parent[v] << " - " << v << "  (weight " << key[v] << ")\n";
+    if (count != V) cout << "Graph is not connected: only the component of vertex 0 is covered\n";
+    cout << "Total weight = " << total << "\n";
+}
+
+int main() {
+    int V, E;
+    cout << "Enter number of vertices and edges: ";
+    cin >> V >> E;
+
+    vector<Edge> edges(E);
+    vector<vector<pair<int, int>>> adj(V);
+    cout << "Enter " << E << " edges (u v weight):\n";
+    for (auto &e : edges) {
+        cin >> e.u >> e.v >> e.w;
+        adj[e.u].push_back({e.v, e.w});
+        adj[e.v].push_back({e.u, e.w});
+    }
+
+    kruskal(V, edges);
+    prim(V, adj);
+    return 0;
+}
+
+// Assignment 9 - Q4: Dijkstra's Shortest Path Algorithm (non-negative weights)
+// Input: V E, graph type (0 = undirected, 1 = directed), E lines of "u v w", then source vertex.
+// Example: 5 6 / 0 / 0 1 4, 0 2 1, 2 1 2, 1 3 1, 2 3 5, 3 4 3 / source 0
+//          -> 0:0  1:3  2:1  3:4  4:7
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <algorithm>
+#include <climits>
+using namespace std;
+
+void dijkstra(int V, const vector<vector<pair<int, int>>> &adj, int src) {
+    vector<int> dist(V, INT_MAX), parent(V, -1);
+    priority_queue<pair<int, int>, vector<pair<int, int>>, greater<pair<int, int>>> pq;  // (dist, vertex)
+
+    dist[src] = 0;
+    pq.push({0, src});
+
+    while (!pq.empty()) {
+        auto [d, u] = pq.top();
+        pq.pop();
+        if (d > dist[u]) continue;               // outdated entry
+
+        for (auto [v, w] : adj[u]) {
+            if (dist[u] + w < dist[v]) {
+                dist[v] = dist[u] + w;
+                parent[v] = u;
+                pq.push({dist[v], v});
+            }
+        }
+    }
+
+    cout << "\nShortest distances from vertex " << src << ":\n";
+    for (int v = 0; v < V; v++) {
+        cout << "To " << v << " : ";
+        if (dist[v] == INT_MAX) { cout << "unreachable\n"; continue; }
+        cout << dist[v] << "   path: ";
+
+        vector<int> path;
+        for (int x = v; x != -1; x = parent[x]) path.push_back(x);
+        reverse(path.begin(), path.end());
+        for (size_t i = 0; i < path.size(); i++) cout << path[i] << (i + 1 < path.size() ? " -> " : "\n");
+    }
+}
+
+int main() {
+    int V, E, directed;
+    cout << "Enter number of vertices and edges: ";
+    cin >> V >> E;
+    cout << "Graph type (0 = undirected, 1 = directed): ";
+    cin >> directed;
+
+    vector<vector<pair<int, int>>> adj(V);
+    cout << "Enter " << E << " edges (u v weight):\n";
+    for (int i = 0; i < E; i++) {
+        int u, v, w;
+        cin >> u >> v >> w;
+        adj[u].push_back({v, w});
+        if (!directed) adj[v].push_back({u, w});
+    }
+
+    int src;
+    cout << "Enter source vertex: ";
+    cin >> src;
+
+    dijkstra(V, adj, src);
+    return 0;
+}
