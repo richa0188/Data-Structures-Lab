@@ -1,0 +1,398 @@
+// Assignment 10 - Additional Q1: Most frequent element (largest one if there is a tie)
+// [1, 3, 2, 1, 4, 1] -> 1      [10, 20, 10, 20, 30, 20, 20] -> 20      [1, 2, 2, 4, 1] -> 2
+#include <iostream>
+#include <vector>
+#include <unordered_map>
+using namespace std;
+
+int mostFrequent(const vector<int> &arr) {
+    unordered_map<int, int> freq;
+    for (int x : arr) freq[x]++;
+
+    int best = arr[0], bestCount = 0;
+    for (auto &[value, count] : freq) {
+        if (count > bestCount || (count == bestCount && value > best)) {
+            best = value;
+            bestCount = count;
+        }
+    }
+    return best;
+}
+
+int main() {
+    int n;
+    cout << "Enter size of array: ";
+    cin >> n;
+    vector<int> arr(n);
+    cout << "Enter " << n << " elements: ";
+    for (int &x : arr) cin >> x;
+
+    cout << "Output: " << mostFrequent(arr) << "\n";
+    return 0;
+}
+
+// Assignment 10 - Additional Q2: Check if there exists a pair whose sum equals the target
+// arr = [0, -1, 2, -3, 1], target = -2  -> true     (1 + (-3))
+// arr = [1, -2, 1, 0, 5],  target = 0   -> false
+//
+// For every element x we look for (target - x) among the elements seen so far.
+#include <iostream>
+#include <vector>
+#include <unordered_set>
+using namespace std;
+
+bool hasPair(const vector<int> &arr, int target) {
+    unordered_set<int> seen;
+    for (int x : arr) {
+        if (seen.count(target - x)) return true;
+        seen.insert(x);                       // inserted after the check -> an element never pairs with itself
+    }
+    return false;
+}
+
+int main() {
+    int n, target;
+    cout << "Enter size of array: ";
+    cin >> n;
+    vector<int> arr(n);
+    cout << "Enter " << n << " elements: ";
+    for (int &x : arr) cin >> x;
+    cout << "Enter target: ";
+    cin >> target;
+
+    cout << (hasPair(arr, target) ? "true" : "false") << "\n";
+    return 0;
+}
+
+// Assignment 10 - Additional Q3: Check whether two arrays are equal
+// (same elements with the same counts, in any order)
+// a = [1,2,5,4,0],       b = [2,4,5,0,1]        -> true
+// a = [1,2,5,4,0,2,1],   b = [2,4,5,0,1,1,2]    -> true
+// a = [1,7,1],           b = [7,7,1]            -> false
+#include <iostream>
+#include <vector>
+#include <unordered_map>
+using namespace std;
+
+bool areEqual(const vector<int> &a, const vector<int> &b) {
+    if (a.size() != b.size()) return false;
+
+    unordered_map<int, int> count;
+    for (int x : a) count[x]++;               // add counts of a
+    for (int x : b) {
+        auto it = count.find(x);
+        if (it == count.end() || it->second == 0) return false;   // b has an extra copy
+        it->second--;
+    }
+    return true;                              // equal sizes and no mismatch -> all counts cancel out
+}
+
+int main() {
+    int n;
+    cout << "Enter length of the arrays: ";
+    cin >> n;
+    vector<int> a(n), b(n);
+    cout << "Enter elements of a: ";
+    for (int &x : a) cin >> x;
+    cout << "Enter elements of b: ";
+    for (int &x : b) cin >> x;
+
+    cout << (areEqual(a, b) ? "true" : "false") << "\n";
+    return 0;
+}
+
+// Assignment 10 - Additional Q4: Union and Intersection of two singly linked lists
+// Each list contains distinct values; the order of the output lists does not matter.
+// head1: 10 -> 15 -> 4 -> 20      head2: 8 -> 4 -> 2 -> 10
+// Intersection: 10 -> 4           Union: 10 -> 15 -> 4 -> 20 -> 8 -> 2
+#include <iostream>
+#include <unordered_set>
+using namespace std;
+
+struct Node {
+    int data;
+    Node *next;
+    Node(int d) : data(d), next(nullptr) {}
+};
+
+Node *readList(const char *name) {
+    int n, v;
+    Node *head = nullptr, *tail = nullptr;
+    cout << "Enter number of nodes in " << name << ": ";
+    cin >> n;
+    cout << "Enter " << n << " distinct values: ";
+    for (int i = 0; i < n; i++) {
+        cin >> v;
+        Node *node = new Node(v);
+        if (!head) head = tail = node;
+        else { tail->next = node; tail = node; }
+    }
+    return head;
+}
+
+void append(Node *&head, Node *&tail, int v) {
+    Node *node = new Node(v);
+    if (!head) head = tail = node;
+    else { tail->next = node; tail = node; }
+}
+
+void printList(Node *head) {
+    if (!head) { cout << "(empty)\n"; return; }
+    for (Node *t = head; t; t = t->next) cout << t->data << (t->next ? " -> " : "\n");
+}
+
+int main() {
+    Node *head1 = readList("list 1");
+    Node *head2 = readList("list 2");
+
+    unordered_set<int> set1, set2;
+    for (Node *t = head1; t; t = t->next) set1.insert(t->data);
+    for (Node *t = head2; t; t = t->next) set2.insert(t->data);
+
+    Node *inter = nullptr, *interTail = nullptr;
+    Node *uni = nullptr, *uniTail = nullptr;
+
+    for (Node *t = head1; t; t = t->next) {
+        append(uni, uniTail, t->data);                           // everything of list 1
+        if (set2.count(t->data)) append(inter, interTail, t->data);   // also in list 2
+    }
+    for (Node *t = head2; t; t = t->next)
+        if (!set1.count(t->data)) append(uni, uniTail, t->data); // only new values of list 2
+
+    cout << "\nIntersection List: ";
+    printList(inter);
+    cout << "Union List: ";
+    printList(uni);
+    return 0;
+}
+
+// Assignment 10 - Q1: Check whether an integer array contains any duplicates (hash set)
+// Input: nums = [1, 2, 3, 1]  ->  true
+#include <iostream>
+#include <vector>
+#include <unordered_set>
+using namespace std;
+
+bool containsDuplicate(const vector<int> &nums) {
+    unordered_set<int> seen;
+    for (int x : nums) {
+        if (seen.count(x)) return true;     // already present -> duplicate
+        seen.insert(x);
+    }
+    return false;
+}
+
+int main() {
+    int n;
+    cout << "Enter size of array: ";
+    cin >> n;
+    vector<int> nums(n);
+    cout << "Enter " << n << " elements: ";
+    for (int &x : nums) cin >> x;
+
+    cout << (containsDuplicate(nums) ? "true" : "false") << "\n";
+    return 0;
+}
+
+// Assignment 10 - Q2: Find the common elements of two arrays (hash set)
+// Input: A = [1, 2, 3, 4], B = [3, 4, 5, 6]  ->  3, 4
+#include <iostream>
+#include <vector>
+#include <unordered_set>
+using namespace std;
+
+vector<int> commonElements(const vector<int> &A, const vector<int> &B) {
+    unordered_set<int> setB(B.begin(), B.end());
+    unordered_set<int> added;                 // avoid printing a value twice
+    vector<int> result;
+
+    for (int x : A) {
+        if (setB.count(x) && !added.count(x)) {
+            result.push_back(x);
+            added.insert(x);
+        }
+    }
+    return result;
+}
+
+int main() {
+    int n, m;
+    cout << "Enter size of A: ";
+    cin >> n;
+    vector<int> A(n);
+    cout << "Enter elements of A: ";
+    for (int &x : A) cin >> x;
+
+    cout << "Enter size of B: ";
+    cin >> m;
+    vector<int> B(m);
+    cout << "Enter elements of B: ";
+    for (int &x : B) cin >> x;
+
+    vector<int> res = commonElements(A, B);
+    if (res.empty()) { cout << "No common elements\n"; return 0; }
+
+    cout << "Common elements: ";
+    for (size_t i = 0; i < res.size(); i++) cout << res[i] << (i + 1 < res.size() ? ", " : "\n");
+    return 0;
+}
+
+// Assignment 10 - Q3: Count the frequency of each number in an array (hash map)
+// Input: nums = [2, 3, 2, 4, 3, 2]
+// Output: 2 -> 3 times, 3 -> 2 times, 4 -> 1 time
+#include <iostream>
+#include <vector>
+#include <unordered_map>
+using namespace std;
+
+int main() {
+    int n;
+    cout << "Enter size of array: ";
+    cin >> n;
+    vector<int> nums(n);
+    cout << "Enter " << n << " elements: ";
+    for (int &x : nums) cin >> x;
+
+    unordered_map<int, int> freq;
+    vector<int> order;                        // keeps first-appearance order for printing
+    for (int x : nums) {
+        if (freq.find(x) == freq.end()) order.push_back(x);
+        freq[x]++;
+    }
+
+    for (int x : order)
+        cout << x << " -> " << freq[x] << (freq[x] == 1 ? " time" : " times") << "\n";
+    return 0;
+}
+
+// Assignment 10 - Q4: First non-repeating element in an array (hash map)
+// Input: [4, 5, 1, 2, 0, 4]  ->  5
+#include <iostream>
+#include <vector>
+#include <unordered_map>
+using namespace std;
+
+int main() {
+    int n;
+    cout << "Enter size of array: ";
+    cin >> n;
+    vector<int> a(n);
+    cout << "Enter " << n << " elements: ";
+    for (int &x : a) cin >> x;
+
+    unordered_map<int, int> freq;
+    for (int x : a) freq[x]++;                // pass 1: count
+
+    for (int x : a) {                         // pass 2: first element with count 1
+        if (freq[x] == 1) {
+            cout << "First non-repeating element: " << x << "\n";
+            return 0;
+        }
+    }
+    cout << "No non-repeating element\n";
+    return 0;
+}
+
+// Assignment 10 - Q5: Detect a loop (cycle) in a linked list using a hash set
+// A loop exists if some node's next pointer points to a previously visited node.
+// Input: n, the n values, then the 1-based position the last node points back to (0 = no loop).
+// Example: 1 -> 2 -> 3 -> 4 -> 2 (back to node 2): n=4, values 1 2 3 4, position 2  ->  true
+#include <iostream>
+#include <vector>
+#include <unordered_set>
+using namespace std;
+
+struct Node {
+    int data;
+    Node *next;
+    Node(int d) : data(d), next(nullptr) {}
+};
+
+bool hasLoop(Node *head) {
+    unordered_set<Node *> visited;            // stores addresses of visited nodes
+    for (Node *cur = head; cur; cur = cur->next) {
+        if (visited.count(cur)) return true;  // seen this node before -> loop
+        visited.insert(cur);
+    }
+    return false;
+}
+
+int main() {
+    int n, pos;
+    cout << "Enter number of nodes: ";
+    cin >> n;
+
+    vector<Node *> nodes;
+    cout << "Enter " << n << " values: ";
+    for (int i = 0; i < n; i++) {
+        int v;
+        cin >> v;
+        nodes.push_back(new Node(v));
+        if (i) nodes[i - 1]->next = nodes[i];
+    }
+
+    cout << "Enter position (1-based) the last node points to (0 for no loop): ";
+    cin >> pos;
+    if (n > 0 && pos >= 1 && pos <= n) nodes[n - 1]->next = nodes[pos - 1];
+
+    cout << (hasLoop(n ? nodes[0] : nullptr) ? "true" : "false") << "\n";
+    return 0;
+}
+
+// Assignment 10 - Q6: Check whether a binary tree (not a BST) contains duplicate node values
+// The tree is entered in level order, -1 denotes a NULL node.
+// Output: "Duplicates Found" or "No Duplicates"
+// Example: 1 2 3 2 -1 -1 -1  -> Duplicates Found      1 2 3 4 5 -1 6 -> No Duplicates
+#include <iostream>
+#include <vector>
+#include <queue>
+#include <unordered_set>
+using namespace std;
+
+struct Node {
+    int data;
+    Node *left, *right;
+    Node(int d) : data(d), left(nullptr), right(nullptr) {}
+};
+
+Node *buildTree(const vector<int> &a) {
+    if (a.empty() || a[0] == -1) return nullptr;
+    Node *root = new Node(a[0]);
+    queue<Node *> q;
+    q.push(root);
+    size_t i = 1;
+    while (!q.empty() && i < a.size()) {
+        Node *cur = q.front();
+        q.pop();
+        if (i < a.size()) {
+            if (a[i] != -1) { cur->left = new Node(a[i]); q.push(cur->left); }
+            i++;
+        }
+        if (i < a.size()) {
+            if (a[i] != -1) { cur->right = new Node(a[i]); q.push(cur->right); }
+            i++;
+        }
+    }
+    return root;
+}
+
+// Pre-order traversal; stop as soon as a value is seen twice
+bool hasDuplicate(Node *root, unordered_set<int> &seen) {
+    if (!root) return false;
+    if (seen.count(root->data)) return true;
+    seen.insert(root->data);
+    return hasDuplicate(root->left, seen) || hasDuplicate(root->right, seen);
+}
+
+int main() {
+    int n;
+    cout << "Enter number of values (including NULLs as -1): ";
+    cin >> n;
+    vector<int> a(n);
+    cout << "Enter level order values: ";
+    for (int &x : a) cin >> x;
+
+    unordered_set<int> seen;
+    cout << (hasDuplicate(buildTree(a), seen) ? "Duplicates Found" : "No Duplicates") << "\n";
+    return 0;
+}
