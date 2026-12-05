@@ -1,0 +1,881 @@
+// Additional Q1: Split a circular linked list into two halves.
+// If the number of nodes is odd, the first list gets one extra node.
+// Input: 10->4->9   Output: 10->4 , 9
+#include <iostream>
+using namespace std;
+
+struct Node {
+    int data;
+    Node *next;
+    Node(int d) : data(d), next(nullptr) {}
+};
+
+Node *insertLast(Node *head, int v) {
+    Node *n = new Node(v);
+    if (!head) { n->next = n; return n; }
+    Node *t = head;
+    while (t->next != head) t = t->next;
+    t->next = n;
+    n->next = head;
+    return head;
+}
+
+void printList(Node *head) {
+    if (!head) { cout << "(empty)"; return; }
+    Node *t = head;
+    do {
+        cout << t->data;
+        t = t->next;
+        if (t != head) cout << "->";
+    } while (t != head);
+}
+
+// slow/fast pointer technique
+void splitList(Node *head, Node *&head1, Node *&head2) {
+    head1 = head2 = nullptr;
+    if (!head) return;
+    if (head->next == head) { head1 = head; return; }   // single node
+
+    Node *slow = head, *fast = head;
+    while (fast->next != head && fast->next->next != head) {
+        fast = fast->next->next;
+        slow = slow->next;
+    }
+    if (fast->next->next == head) fast = fast->next;    // even number of nodes
+
+    head1 = head;
+    head2 = slow->next;
+    fast->next = head2;     // close second half
+    slow->next = head1;     // close first half
+}
+
+int main() {
+    int n, v;
+    Node *head = nullptr;
+    cout << "Enter number of nodes: ";
+    cin >> n;
+    cout << "Enter " << n << " values: ";
+    for (int i = 0; i < n; i++) { cin >> v; head = insertLast(head, v); }
+
+    Node *h1, *h2;
+    splitList(head, h1, h2);
+
+    cout << "First  list: "; printList(h1); cout << "\n";
+    cout << "Second list: "; printList(h2); cout << "\n";
+    return 0;
+}
+
+// Additional Q2: Remove all nodes having EVEN parity from
+// a Doubly linked list and a Circular singly linked list.
+// Parity = number of 1s in the binary form (11 -> 1011 -> 3 (odd), 15 -> 1111 -> 4 (even))
+//
+// CLL: 9 -> 11 -> 34 -> 6 -> 13 -> 21   =>  11 -> 13 -> 21
+// DLL: 18 <=> 15 <=> 8 <=> 9 <=> 14     =>  8 <=> 14
+#include <iostream>
+using namespace std;
+
+bool evenParity(int x) {
+    int count = 0;
+    while (x) { count += x & 1; x >>= 1; }
+    return count % 2 == 0;
+}
+
+/* ---------------- Doubly linked list ---------------- */
+struct DNode {
+    int data;
+    DNode *prev, *next;
+    DNode(int d) : data(d), prev(nullptr), next(nullptr) {}
+};
+
+DNode *removeEvenParityDLL(DNode *head) {
+    DNode *cur = head;
+    while (cur) {
+        DNode *nxt = cur->next;
+        if (evenParity(cur->data)) {
+            if (cur->prev) cur->prev->next = cur->next;
+            else head = cur->next;
+            if (cur->next) cur->next->prev = cur->prev;
+            delete cur;
+        }
+        cur = nxt;
+    }
+    return head;
+}
+
+void printDLL(DNode *head) {
+    if (!head) { cout << "(empty)\n"; return; }
+    for (DNode *t = head; t; t = t->next) {
+        cout << t->data;
+        if (t->next) cout << " <=> ";
+    }
+    cout << "\n";
+}
+
+/* ---------------- Circular singly linked list ---------------- */
+struct CNode {
+    int data;
+    CNode *next;
+    CNode(int d) : data(d), next(nullptr) {}
+};
+
+CNode *removeEvenParityCLL(CNode *head) {
+    if (!head) return nullptr;
+
+    // break the circle -> normal singly list, filter, re-close
+    CNode *last = head;
+    while (last->next != head) last = last->next;
+    last->next = nullptr;
+
+    CNode *newHead = nullptr, *newTail = nullptr;
+    CNode *cur = head;
+    while (cur) {
+        CNode *nxt = cur->next;
+        if (evenParity(cur->data)) {
+            delete cur;
+        } else {
+            cur->next = nullptr;
+            if (!newHead) newHead = newTail = cur;
+            else { newTail->next = cur; newTail = cur; }
+        }
+        cur = nxt;
+    }
+    if (newTail) newTail->next = newHead;
+    return newHead;
+}
+
+void printCLL(CNode *head) {
+    if (!head) { cout << "(empty)\n"; return; }
+    CNode *t = head;
+    do {
+        cout << t->data;
+        t = t->next;
+        if (t != head) cout << " -> ";
+    } while (t != head);
+    cout << "\n";
+}
+
+int main() {
+    int n, v;
+
+    // Circular list
+    CNode *chead = nullptr, *ctail = nullptr;
+    cout << "Circular list - number of nodes: ";
+    cin >> n;
+    cout << "Enter " << n << " values: ";
+    for (int i = 0; i < n; i++) {
+        cin >> v;
+        CNode *node = new CNode(v);
+        if (!chead) { chead = ctail = node; node->next = node; }
+        else { ctail->next = node; node->next = chead; ctail = node; }
+    }
+    chead = removeEvenParityCLL(chead);
+    cout << "CLL after removal: ";
+    printCLL(chead);
+
+    // Doubly list
+    DNode *dhead = nullptr, *dtail = nullptr;
+    cout << "\nDoubly list - number of nodes: ";
+    cin >> n;
+    cout << "Enter " << n << " values: ";
+    for (int i = 0; i < n; i++) {
+        cin >> v;
+        DNode *node = new DNode(v);
+        if (!dhead) dhead = dtail = node;
+        else { dtail->next = node; node->prev = dtail; dtail = node; }
+    }
+    dhead = removeEvenParityDLL(dhead);
+    cout << "DLL after removal: ";
+    printDLL(dhead);
+    return 0;
+}
+
+// Additional Q3: Reverse every group of k nodes in a doubly linked list.
+// Left-out nodes at the end are treated as a group and reversed too.
+// 1<->2<->3<->4<->5<->6, k=2  =>  2<->1<->4<->3<->6<->5
+// 1<->2<->3<->4<->5<->6, k=4  =>  4<->3<->2<->1<->6<->5
+#include <iostream>
+using namespace std;
+
+struct Node {
+    int data;
+    Node *prev, *next;
+    Node(int d) : data(d), prev(nullptr), next(nullptr) {}
+};
+
+Node *reverseInGroups(Node *head, int k) {
+    if (!head || k <= 1) return head;
+
+    Node *cur = head;
+    Node *newHead = nullptr;
+    Node *prevGroupTail = nullptr;
+
+    while (cur) {
+        Node *groupHead = cur;      // becomes tail of this group after reversal
+        Node *prevNode = nullptr;
+        int count = 0;
+
+        while (cur && count < k) {  // reverse up to k nodes
+            Node *nxt = cur->next;
+            cur->next = prevNode;
+            cur->prev = nxt;
+            prevNode = cur;
+            cur = nxt;
+            count++;
+        }
+
+        // prevNode is the new head of the reversed group
+        prevNode->prev = prevGroupTail;
+        if (prevGroupTail) prevGroupTail->next = prevNode;
+        else newHead = prevNode;
+
+        prevGroupTail = groupHead;
+    }
+    return newHead;
+}
+
+void printList(Node *head) {
+    for (Node *t = head; t; t = t->next) cout << t->data << " <-> ";
+    cout << "NULL\n";
+}
+
+int main() {
+    int n, v, k;
+    Node *head = nullptr, *tail = nullptr;
+    cout << "Enter number of nodes: ";
+    cin >> n;
+    cout << "Enter " << n << " values: ";
+    for (int i = 0; i < n; i++) {
+        cin >> v;
+        Node *node = new Node(v);
+        if (!head) head = tail = node;
+        else { tail->next = node; node->prev = tail; tail = node; }
+    }
+    cout << "Enter k: ";
+    cin >> k;
+
+    head = reverseInGroups(head, k);
+    cout << "Output: ";
+    printList(head);
+    return 0;
+}
+
+// Additional Q4: Correct the random pointer in a doubly linked list.
+// Exactly one pointer (either a 'next' or a 'prev') points to a random node.
+// We fix it so that every node satisfies  node->next->prev == node.
+//
+// Idea:
+//  1. head->prev must be NULL, otherwise it is the wrong pointer.
+//  2. Walk from head; at node X with N = X->next, if N->prev != X we have a mismatch.
+//      - If N is the head (prev NULL) or N->prev->next == N, then N's prev is a valid
+//        link, so X->next is the wrong one. The true next of X is the node whose prev
+//        is X; we find it by walking BACK from the tail (prev pointers are correct here).
+//      - Otherwise N->prev is the wrong pointer, simply set N->prev = X.
+#include <iostream>
+#include <vector>
+using namespace std;
+
+struct Node {
+    int data;
+    Node *prev, *next;
+    Node(int d) : data(d), prev(nullptr), next(nullptr) {}
+};
+
+void correctPointer(Node *head, Node *tail) {
+    if (!head) return;
+
+    if (head->prev) { head->prev = nullptr; return; }
+
+    for (Node *cur = head; cur; cur = cur->next) {
+        Node *N = cur->next;
+
+        if (N == nullptr) {
+            // last node reached normally; make sure tail really is the end
+            return;
+        }
+        if (N->prev == cur) continue;               // consistent
+
+        if (N->prev == nullptr || N->prev->next == N) {
+            // cur->next is wrong -> find real next walking back from tail
+            Node *t = tail;
+            while (t && t->prev != cur) t = t->prev;
+            cur->next = t;                          // NULL if cur is the tail
+        } else {
+            N->prev = cur;                          // N's prev is wrong
+        }
+        return;
+    }
+}
+
+void printForward(Node *head) {
+    cout << "NULL <-> ";
+    for (Node *t = head; t; t = t->next) cout << t->data << " <-> ";
+    cout << "NULL\n";
+}
+
+int main() {
+    int n, v;
+    cout << "Enter number of nodes: ";
+    cin >> n;
+    vector<Node *> a;
+    cout << "Enter " << n << " values: ";
+    for (int i = 0; i < n; i++) {
+        cin >> v;
+        Node *node = new Node(v);
+        if (i) { a[i - 1]->next = node; node->prev = a[i - 1]; }
+        a.push_back(node);
+    }
+
+    int idx, which, target;
+    cout << "Corrupt a pointer.\nNode index (0-based): ";
+    cin >> idx;
+    cout << "Which pointer? (0 = next, 1 = prev): ";
+    cin >> which;
+    cout << "Make it point to node index: ";
+    cin >> target;
+    if (which == 0) a[idx]->next = a[target];
+    else            a[idx]->prev = a[target];
+
+    correctPointer(a[0], a[n - 1]);
+
+    cout << "After correction: ";
+    printForward(a[0]);
+    return 0;
+}
+
+// Additional Q5: Convert a 2D matrix into a doubly linked list with four pointers
+// (next, prev, up, down). Each node is linked to its right, left, upper and lower neighbour.
+//
+// 1 2 3
+// 4 5 6
+// 7 8 9
+#include <iostream>
+#include <vector>
+using namespace std;
+
+struct Node {
+    int data;
+    Node *next, *prev, *up, *down;
+    Node(int d) : data(d), next(nullptr), prev(nullptr), up(nullptr), down(nullptr) {}
+};
+
+Node *construct(const vector<vector<int>> &m) {
+    int r = m.size(), c = m[0].size();
+    vector<vector<Node *>> g(r, vector<Node *>(c));
+
+    for (int i = 0; i < r; i++)
+        for (int j = 0; j < c; j++)
+            g[i][j] = new Node(m[i][j]);
+
+    for (int i = 0; i < r; i++) {
+        for (int j = 0; j < c; j++) {
+            if (j + 1 < c) g[i][j]->next = g[i][j + 1];
+            if (j > 0)     g[i][j]->prev = g[i][j - 1];
+            if (i > 0)     g[i][j]->up   = g[i - 1][j];
+            if (i + 1 < r) g[i][j]->down = g[i + 1][j];
+        }
+    }
+    return g[0][0];
+}
+
+string val(Node *n) { return n ? to_string(n->data) : "NULL"; }
+
+int main() {
+    int r, c;
+    cout << "Enter rows and columns: ";
+    cin >> r >> c;
+    vector<vector<int>> m(r, vector<int>(c));
+    cout << "Enter matrix:\n";
+    for (auto &row : m)
+        for (int &x : row) cin >> x;
+
+    Node *head = construct(m);
+
+    // Traverse row by row: right using next, then move down using 'down'
+    cout << "\nRow-wise traversal (next / down pointers):\n";
+    for (Node *rowStart = head; rowStart; rowStart = rowStart->down) {
+        for (Node *t = rowStart; t; t = t->next) cout << t->data << " ";
+        cout << "\n";
+    }
+
+    cout << "\nPointers of every node:\n";
+    cout << "Node\tprev\tnext\tup\tdown\n";
+    for (Node *rowStart = head; rowStart; rowStart = rowStart->down)
+        for (Node *t = rowStart; t; t = t->next)
+            cout << t->data << "\t" << val(t->prev) << "\t" << val(t->next) << "\t"
+                 << val(t->up) << "\t" << val(t->down) << "\n";
+    return 0;
+}
+
+// Q1(a): Menu driven program on a DOUBLY linked list
+// Operations: insert (first / last / after / before a node), delete a specific node, search
+#include <iostream>
+using namespace std;
+
+struct Node {
+    int data;
+    Node *prev, *next;
+    Node(int d) : data(d), prev(nullptr), next(nullptr) {}
+};
+
+Node *head = nullptr;
+
+Node *findNode(int key) {
+    Node *t = head;
+    while (t && t->data != key) t = t->next;
+    return t;
+}
+
+void insertFirst(int v) {
+    Node *n = new Node(v);
+    n->next = head;
+    if (head) head->prev = n;
+    head = n;
+}
+
+void insertLast(int v) {
+    Node *n = new Node(v);
+    if (!head) { head = n; return; }
+    Node *t = head;
+    while (t->next) t = t->next;
+    t->next = n;
+    n->prev = t;
+}
+
+bool insertAfter(int key, int v) {
+    Node *p = findNode(key);
+    if (!p) return false;
+    Node *n = new Node(v);
+    n->next = p->next;
+    n->prev = p;
+    if (p->next) p->next->prev = n;
+    p->next = n;
+    return true;
+}
+
+bool insertBefore(int key, int v) {
+    Node *p = findNode(key);
+    if (!p) return false;
+    Node *n = new Node(v);
+    n->prev = p->prev;
+    n->next = p;
+    if (p->prev) p->prev->next = n;
+    else head = n;               // inserting before head
+    p->prev = n;
+    return true;
+}
+
+// Works for head node, last node and a node in between
+bool deleteNode(int key) {
+    Node *p = findNode(key);
+    if (!p) return false;
+    if (p->prev) p->prev->next = p->next;
+    else head = p->next;         // deleting head
+    if (p->next) p->next->prev = p->prev;
+    delete p;
+    return true;
+}
+
+int searchNode(int key) {        // returns 1-based position, 0 if not found
+    int pos = 1;
+    for (Node *t = head; t; t = t->next, pos++)
+        if (t->data == key) return pos;
+    return 0;
+}
+
+void display() {
+    if (!head) { cout << "List is empty\n"; return; }
+    cout << "NULL <-> ";
+    for (Node *t = head; t; t = t->next) cout << t->data << " <-> ";
+    cout << "NULL\n";
+}
+
+int main() {
+    int ch, v, key;
+    do {
+        cout << "\n--- DOUBLY LINKED LIST MENU ---\n"
+             << "1. Insert at first\n2. Insert at last\n3. Insert after a node\n"
+             << "4. Insert before a node\n5. Delete a node\n6. Search a node\n"
+             << "7. Display\n0. Exit\nEnter choice: ";
+        cin >> ch;
+        switch (ch) {
+        case 1: cout << "Value: "; cin >> v; insertFirst(v); break;
+        case 2: cout << "Value: "; cin >> v; insertLast(v); break;
+        case 3:
+            cout << "Insert after which node? "; cin >> key;
+            cout << "Value: "; cin >> v;
+            if (!insertAfter(key, v)) cout << "Node " << key << " not found\n";
+            break;
+        case 4:
+            cout << "Insert before which node? "; cin >> key;
+            cout << "Value: "; cin >> v;
+            if (!insertBefore(key, v)) cout << "Node " << key << " not found\n";
+            break;
+        case 5:
+            cout << "Node to delete: "; cin >> key;
+            if (deleteNode(key)) cout << "Deleted " << key << "\n";
+            else cout << "Node " << key << " not found\n";
+            break;
+        case 6: {
+            cout << "Node to search: "; cin >> key;
+            int p = searchNode(key);
+            if (p) cout << key << " found at position " << p << "\n";
+            else cout << key << " not found\n";
+            break;
+        }
+        case 7: display(); break;
+        case 0: cout << "Bye!\n"; break;
+        default: cout << "Invalid choice\n";
+        }
+    } while (ch != 0);
+    return 0;
+}
+
+// Q1(b): Menu driven program on a CIRCULAR (singly) linked list
+// Operations: insert (first / last / after / before a node), delete a specific node, search
+// Display prints the head value again at the end (as required in Q2).
+#include <iostream>
+using namespace std;
+
+struct Node {
+    int data;
+    Node *next;
+    Node(int d) : data(d), next(nullptr) {}
+};
+
+Node *head = nullptr;
+
+Node *getLast() {
+    Node *t = head;
+    while (t->next != head) t = t->next;
+    return t;
+}
+
+Node *findNode(int key) {
+    if (!head) return nullptr;
+    Node *t = head;
+    do {
+        if (t->data == key) return t;
+        t = t->next;
+    } while (t != head);
+    return nullptr;
+}
+
+void insertFirst(int v) {
+    Node *n = new Node(v);
+    if (!head) { n->next = n; head = n; return; }
+    Node *last = getLast();
+    n->next = head;
+    last->next = n;
+    head = n;
+}
+
+void insertLast(int v) {
+    Node *n = new Node(v);
+    if (!head) { n->next = n; head = n; return; }
+    Node *last = getLast();
+    last->next = n;
+    n->next = head;
+}
+
+bool insertAfter(int key, int v) {
+    Node *p = findNode(key);
+    if (!p) return false;
+    Node *n = new Node(v);
+    n->next = p->next;
+    p->next = n;
+    return true;
+}
+
+bool insertBefore(int key, int v) {
+    Node *p = findNode(key);
+    if (!p) return false;
+    if (p == head) { insertFirst(v); return true; }
+    Node *prev = head;
+    while (prev->next != p) prev = prev->next;
+    Node *n = new Node(v);
+    n->next = p;
+    prev->next = n;
+    return true;
+}
+
+// Works for head node, last node and a node in between
+bool deleteNode(int key) {
+    Node *p = findNode(key);
+    if (!p) return false;
+    if (p->next == p) {          // only one node
+        head = nullptr;
+    } else if (p == head) {      // deleting head
+        Node *last = getLast();
+        head = head->next;
+        last->next = head;
+    } else {                     // middle or last node
+        Node *prev = head;
+        while (prev->next != p) prev = prev->next;
+        prev->next = p->next;
+    }
+    delete p;
+    return true;
+}
+
+int searchNode(int key) {        // 1-based position, 0 if not found
+    if (!head) return 0;
+    Node *t = head;
+    int pos = 1;
+    do {
+        if (t->data == key) return pos;
+        t = t->next;
+        pos++;
+    } while (t != head);
+    return 0;
+}
+
+void display() {
+    if (!head) { cout << "List is empty\n"; return; }
+    Node *t = head;
+    do {
+        cout << t->data << " ";
+        t = t->next;
+    } while (t != head);
+    cout << head->data << "\n";   // repeat head value at the end
+}
+
+int main() {
+    int ch, v, key;
+    do {
+        cout << "\n--- CIRCULAR LINKED LIST MENU ---\n"
+             << "1. Insert at first\n2. Insert at last\n3. Insert after a node\n"
+             << "4. Insert before a node\n5. Delete a node\n6. Search a node\n"
+             << "7. Display\n0. Exit\nEnter choice: ";
+        cin >> ch;
+        switch (ch) {
+        case 1: cout << "Value: "; cin >> v; insertFirst(v); break;
+        case 2: cout << "Value: "; cin >> v; insertLast(v); break;
+        case 3:
+            cout << "Insert after which node? "; cin >> key;
+            cout << "Value: "; cin >> v;
+            if (!insertAfter(key, v)) cout << "Node " << key << " not found\n";
+            break;
+        case 4:
+            cout << "Insert before which node? "; cin >> key;
+            cout << "Value: "; cin >> v;
+            if (!insertBefore(key, v)) cout << "Node " << key << " not found\n";
+            break;
+        case 5:
+            cout << "Node to delete: "; cin >> key;
+            if (deleteNode(key)) cout << "Deleted " << key << "\n";
+            else cout << "Node " << key << " not found\n";
+            break;
+        case 6: {
+            cout << "Node to search: "; cin >> key;
+            int p = searchNode(key);
+            if (p) cout << key << " found at position " << p << "\n";
+            else cout << key << " not found\n";
+            break;
+        }
+        case 7: display(); break;
+        case 0: cout << "Bye!\n"; break;
+        default: cout << "Invalid choice\n";
+        }
+    } while (ch != 0);
+    return 0;
+}
+
+// Q2: Display all node values of a circular linked list,
+// repeating the head value at the end.
+// Input : 20 -> 100 -> 40 -> 80 -> 60
+// Output: 20 100 40 80 60 20
+#include <iostream>
+using namespace std;
+
+struct Node {
+    int data;
+    Node *next;
+    Node(int d) : data(d), next(nullptr) {}
+};
+
+Node *insertLast(Node *head, int v) {
+    Node *n = new Node(v);
+    if (!head) { n->next = n; return n; }
+    Node *t = head;
+    while (t->next != head) t = t->next;
+    t->next = n;
+    n->next = head;
+    return head;
+}
+
+void display(Node *head) {
+    if (!head) { cout << "List is empty\n"; return; }
+    Node *t = head;
+    do {
+        cout << t->data << " ";
+        t = t->next;
+    } while (t != head);
+    cout << head->data << "\n";   // head value repeated at the end
+}
+
+int main() {
+    int n, v;
+    Node *head = nullptr;
+    cout << "Enter number of nodes: ";
+    cin >> n;
+    cout << "Enter " << n << " values: ";
+    for (int i = 0; i < n; i++) {
+        cin >> v;
+        head = insertLast(head, v);
+    }
+    cout << "Output: ";
+    display(head);
+    return 0;
+}
+
+// Q3: Find the size of (i) a Doubly Linked List and (ii) a Circular Linked List
+#include <iostream>
+using namespace std;
+
+struct DNode {
+    int data;
+    DNode *prev, *next;
+    DNode(int d) : data(d), prev(nullptr), next(nullptr) {}
+};
+
+struct CNode {
+    int data;
+    CNode *next;
+    CNode(int d) : data(d), next(nullptr) {}
+};
+
+DNode *dllInsertLast(DNode *head, int v) {
+    DNode *n = new DNode(v);
+    if (!head) return n;
+    DNode *t = head;
+    while (t->next) t = t->next;
+    t->next = n;
+    n->prev = t;
+    return head;
+}
+
+CNode *cllInsertLast(CNode *head, int v) {
+    CNode *n = new CNode(v);
+    if (!head) { n->next = n; return n; }
+    CNode *t = head;
+    while (t->next != head) t = t->next;
+    t->next = n;
+    n->next = head;
+    return head;
+}
+
+int sizeDLL(DNode *head) {
+    int count = 0;
+    for (DNode *t = head; t; t = t->next) count++;
+    return count;
+}
+
+int sizeCLL(CNode *head) {
+    if (!head) return 0;
+    int count = 0;
+    CNode *t = head;
+    do {
+        count++;
+        t = t->next;
+    } while (t != head);
+    return count;
+}
+
+int main() {
+    int n, v;
+
+    DNode *dhead = nullptr;
+    cout << "Doubly Linked List - enter number of nodes: ";
+    cin >> n;
+    cout << "Enter " << n << " values: ";
+    for (int i = 0; i < n; i++) { cin >> v; dhead = dllInsertLast(dhead, v); }
+    cout << "Size of Doubly Linked List = " << sizeDLL(dhead) << "\n\n";
+
+    CNode *chead = nullptr;
+    cout << "Circular Linked List - enter number of nodes: ";
+    cin >> n;
+    cout << "Enter " << n << " values: ";
+    for (int i = 0; i < n; i++) { cin >> v; chead = cllInsertLast(chead, v); }
+    cout << "Size of Circular Linked List = " << sizeCLL(chead) << "\n";
+    return 0;
+}
+
+// Q4: Check if a doubly linked list of characters is a palindrome
+// Example: L <-> E <-> V <-> E <-> L  -> True
+#include <iostream>
+#include <string>
+using namespace std;
+
+struct Node {
+    char data;
+    Node *prev, *next;
+    Node(char d) : data(d), prev(nullptr), next(nullptr) {}
+};
+
+bool isPalindrome(Node *head, Node *tail) {
+    // move one pointer from the front and one from the back
+    while (head && tail && head != tail && tail->next != head) {
+        if (head->data != tail->data) return false;
+        head = head->next;
+        tail = tail->prev;
+    }
+    return true;
+}
+
+int main() {
+    string s;
+    cout << "Enter characters of the list (no spaces, e.g. LEVEL): ";
+    cin >> s;
+
+    Node *head = nullptr, *tail = nullptr;
+    for (char c : s) {
+        Node *n = new Node(c);
+        if (!head) head = tail = n;
+        else { tail->next = n; n->prev = tail; tail = n; }
+    }
+
+    cout << (isPalindrome(head, tail) ? "True" : "False") << "\n";
+    return 0;
+}
+
+// Q5: Check if a linked list is a Circular Linked List or not
+// Example: 2->4->6->7->5->(back to 2)  -> True
+#include <iostream>
+using namespace std;
+
+struct Node {
+    int data;
+    Node *next;
+    Node(int d) : data(d), next(nullptr) {}
+};
+
+// Walk from head: if we reach NULL it is not circular,
+// if we come back to head it is circular.
+bool isCircular(Node *head) {
+    if (!head) return true;           // empty list is treated as circular
+    Node *t = head->next;
+    while (t && t != head) t = t->next;
+    return t == head;
+}
+
+int main() {
+    int n, v, makeCircular;
+    cout << "Enter number of nodes: ";
+    cin >> n;
+    cout << "Enter " << n << " values: ";
+
+    Node *head = nullptr, *tail = nullptr;
+    for (int i = 0; i < n; i++) {
+        cin >> v;
+        Node *node = new Node(v);
+        if (!head) head = tail = node;
+        else { tail->next = node; tail = node; }
+    }
+
+    cout << "Link last node back to head? (1 = yes, 0 = no): ";
+    cin >> makeCircular;
+    if (makeCircular && tail) tail->next = head;
+
+    cout << (isCircular(head) ? "True" : "False") << "\n";
+    return 0;
+}
